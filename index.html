@@ -13,7 +13,8 @@
 :root{--bg:#050912;--tx:#eaf2ff;--mu:#9aa8c2;--ln:#1c2740;--teal:#2ee6c5;--blue:#5b8cff;--vi:#9b7bff;--am:#ffb84d;--card:rgba(16,24,44,.72);
 color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:calc(env(safe-area-inset-top,0px) + 84px)}
+html{scroll-behavior:smooth;scroll-padding-top:calc(env(safe-area-inset-top,0px) + 96px)}
+main[id],section[id]{scroll-margin-top:120px}
 body{position:relative;margin:0;background:var(--bg);color:var(--tx);font-family:"Space Grotesk",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height:1.6;overflow-x:hidden}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:80}
 a{color:inherit}
@@ -412,8 +413,32 @@ var rm=matchMedia('(prefers-reduced-motion:reduce)').matches,$=function(s,r){ret
 var els=document.querySelectorAll('.rv');
 function count(n){var t=+n.dataset.n,s=null;(function f(ts){if(!s)s=ts;var p=Math.min((ts-s)/1100,1);n.textContent=Math.round(t*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(0)}
 if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);var n=e.target.querySelector('[data-n]');if(n&&!rm)count(n)}})},{threshold:.12});els.forEach(function(x){io.observe(x)})}else els.forEach(function(x){x.classList.add('in')});
-/* Center each section on navigation instead of leaving it tucked under the sticky header. */
-document.querySelectorAll('a[href^="#"]').forEach(function(a){a.addEventListener('click',function(ev){var id=a.getAttribute('href');if(!id||id==='#')return;var target=$(id);if(!target)return;ev.preventDefault();var rect=target.getBoundingClientRect(),docTop=rect.top+window.pageYOffset;var desired=docTop+(target.offsetHeight-window.innerHeight)/2;var max=document.documentElement.scrollHeight-window.innerHeight;window.scrollTo({top:Math.max(0,Math.min(max,desired)),behavior:rm?'auto':'smooth'});history.replaceState(null,'',id);});});
+/* One consistent scroll position for EVERY in-page navigation/action link. */
+function goToSection(target,id){
+  if(!target)return;
+  var header=$('header');
+  var headerBottom=header?header.getBoundingClientRect().bottom:0;
+  var targetTop=target.getBoundingClientRect().top+window.pageYOffset;
+  var top=Math.max(0,targetTop-headerBottom-12);
+  /* About has the standard section top padding, so account for it here only. */
+  if(id==='#about') top+=84;
+  var max=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+  window.scrollTo({top:Math.min(max,top),behavior:rm?'auto':'smooth'});
+  if(id){history.replaceState(null,'',id);}
+}
+/* Delegation covers the top menu, logo, hero CTAs, contact CTA and any future # links. */
+document.addEventListener('click',function(ev){
+  var a=ev.target.closest('a[href^="#"]');
+  if(!a)return;
+  var id=a.getAttribute('href');
+  if(!id||id==='#')return;
+  var target=document.getElementById(decodeURIComponent(id.slice(1)));
+  if(!target)return;
+  ev.preventDefault();
+  goToSection(target,id);
+});
+/* Keep direct links and browser refreshes aligned under the sticky header too. */
+if(location.hash){var initial=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(initial){requestAnimationFrame(function(){goToSection(initial,location.hash);});}}
 /* scroll bar */
 var bar=$('#bar');addEventListener('scroll',function(){var h=document.documentElement;bar.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%'},{passive:true});
 /* typed roles */
